@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Pour Puzzle</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at center, #2c3e50 0%, #1a1a2e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .hidden {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .title-art {
+            font-size: 5rem;
+            font-weight: 900;
+            margin-bottom: 3rem;
+            text-align: center;
+            background: linear-gradient(45deg, #e74c3c, #f1c40f, #2ecc71, #3498db, #9b59b6);
+            background-size: 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientFlow 5s ease infinite;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+        }
+
+        @keyframes gradientFlow {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .header-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 40px;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .level-info {
+            font-size: 1.4rem;
+            color: #3498db;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .timer-info {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #f1c40f;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 25px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(241, 196, 15, 0.3);
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .coin-display {
+            display: flex;
+            align-items: center;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #f1c40f;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 2px solid rgba(241, 196, 15, 0.3);
+        }
+
+        .coin-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            background-image: url('coin.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .star-icon {
+            width: 60px;
+            height: 60px;
+            display: inline-block;
+            background-image: url('star.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            margin: 0 8px;
+            transform: translateY(-10px);
+            filter: grayscale(100%) opacity(0.3);
+            transition: filter 0.3s;
+        }
+
+        .star-icon.active {
+            filter: grayscale(0%) opacity(1);
+        }
+
+        /* Hint Button */
+        .btn-hint {
+            margin-top: 10px;
+            padding: 10px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, filter 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-hint:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-hint:active {
+            transform: scale(0.95);
+        }
+
+        .btn-hint.disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+            transform: none;
+            filter: grayscale(100%);
+        }
+
+        /* Highlight animation for hint */
+        .bottle.hint-source {
+            animation: hint-glow-source 1.5s infinite alternate;
+            border-color: #2ecc71;
+        }
+
+        .bottle.hint-target {
+            animation: hint-glow-target 1.5s infinite alternate;
+            border-color: #3498db;
+        }
+
+        @keyframes hint-glow-source {
+            from {
+                box-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
+            }
+
+            to {
+                box-shadow: 0 0 25px rgba(46, 204, 113, 1), 0 0 10px rgba(46, 204, 113, 0.8) inset;
+            }
+        }
+
+        @keyframes hint-glow-target {
+            from {
+                box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+            }
+
+            to {
+                box-shadow: 0 0 25px rgba(52, 152, 219, 1), 0 0 10px rgba(52, 152, 219, 0.8) inset;
+            }
+        }
+
+        /* Game Area Layout */
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+            max-width: 90vw;
+            padding-bottom: 20px;
+        }
+
+        .bottle-row {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .bottle-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Bottle Styling */
+        .bottle {
+            width: 70px;
+            height: 250px;
+            border: 4px solid rgba(255, 255, 255, 0.4);
+            border-top: none;
+            border-bottom-left-radius: 35px;
+            border-bottom-right-radius: 35px;
+            display: flex;
+            flex-direction: column-reverse;
+            /* liquid fills from bottom */
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.05);
+            /* very faint glass */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease, border-color 0.2s ease;
+            position: relative;
+        }
+
+        /* Tube Lip */
+        .bottle::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -8px;
+            right: -8px;
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.4);
+            z-index: 10;
+            pointer-events: none;
+            transition: background 0.2s ease;
+        }
+
+        /* Glass Glint */
+        .bottle::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            bottom: 30px;
+            left: 6px;
+            width: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .bottle.selected {
+            transform: translateY(-25px);
+            /* No rotation! */
+            border-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.4);
+            z-index: 20;
+        }
+
+        .bottle.selected::before {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .bottle.invalid {
+            animation: invalid-shake 0.4s;
+            border-color: #e74c3c;
+        }
+
+        .bottle.invalid::before {
+            background: #e74c3c;
+        }
+
+        @keyframes invalid-shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-8px);
+            }
+
+            40% {
+                transform: translateX(8px);
+            }
+
+            60% {
+                transform: translateX(-4px);
+            }
+
+            80% {
+                transform: translateX(4px);
+            }
+        }
+
+        /* Liquid unit */
+        .liquid-unit {
+            width: 100%;
+            flex: 0 0 auto;
+            position: relative;
+            transition: height 0.25s ease-in-out, background-color 0.3s;
+            z-index: 1;
+            opacity: 1;
+            box-sizing: border-box;
+            background-color: transparent;
+            height: 0%;
+        }
+
+        .liquid-unit:first-child {
+            border-bottom-left-radius: 31px;
+            border-bottom-right-radius: 31px;
+        }
+
+        /* Segment meniscus line and subtle liquid depth */
+        .liquid-unit.segment-top {
+            border-top: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .liquid-unit::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.15) 0%, transparent 20%, transparent 80%, rgba(0, 0, 0, 0.1) 100%);
+            border-radius: inherit;
+            pointer-events: none;
+        }
+
+        /* Flying Drop for pouring animation */
+        .liquid-drop {
+            position: absolute;
+            width: 20px;
+            /* Slightly larger */
+            height: 20px;
+            border-radius: 50%;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .color-win {
+            color: #2ecc71;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-size: 3rem;
+        }
+
+        .color-fail {
+            color: #e74c3c;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-size: 3rem;
+        }
+
+        /* Audio Controls */
+        .audio-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .audio-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .audio-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .audio-btn.muted {
+            opacity: 0.6;
+            filter: grayscale(100%);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Audio Elements -->
+    <audio id="bgm-audio" loop src="bgm-test.mp3"></audio>
+    <audio id="sfx-click" src="click.mp3"></audio>
+
+    <!-- Global Audio Controls -->
+    <div class="audio-controls">
+        <div id="btn-bgm" class="audio-btn" onclick="toggleBgm()" title="背景音乐">🎵</div>
+        <div id="btn-sfx" class="audio-btn" onclick="toggleSfx()" title="音效">🔊</div>
+    </div>
+
+    <!-- 1. Start Screen -->
+    <div id="start-screen" class="screen">
+        <h1 class="title-art">Color Pour<br>Puzzle</h1>
+        <button id="main-start-btn" class="btn" onclick="startGame()">开始游戏</button>
+    </div>
+
+    <!-- 2. Game Screen -->
+    <div id="game-screen" class="screen hidden" style="justify-content: flex-start; padding-top: 5vh;">
+        <h2
+            style="margin-bottom: 20px; font-size: 1.2rem; font-weight: 400; opacity: 0.6; letter-spacing: 2px; text-transform: uppercase;">
+            Color Pour Puzzle</h2>
+
+        <div class="header-area">
+            <div id="level-display" class="level-info">关卡 1</div>
+            <div id="timer" class="timer-info">5m0s</div>
+            <div class="coin-display">
+                <div class="coin-icon"></div>
+                <span id="coin-count">200</span>
+            </div>
+        </div>
+
+        <div class="game-area" id="game-area"></div>
+
+        <div style="display: flex; gap: 15px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
+            <button id="btn-hint" class="btn-hint" onclick="useHint()">
+                💡 提示 - 100<div class="coin-icon" style="width:22px; height:22px; margin-left:-2px;"></div>
+            </button>
+            <button id="btn-extra-bottle" class="btn-hint"
+                style="background: linear-gradient(135deg, #e67e22, #d35400);" onclick="buyExtraBottle()">
+                ➕ 额外空瓶 - 200<div class="coin-icon" style="width:22px; height:22px; margin-left:-2px;"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. Level Complete Screen -->
+    <div id="level-complete-screen" class="screen hidden"
+        style="background: rgba(26, 26, 46, 0.85); backdrop-filter: blur(5px);">
+        <h1 class="color-win">恭喜，通关！</h1>
+
+        <div style="margin: 20px 0; display:flex;">
+            <div class="star-icon" id="star-1"></div>
+            <div class="star-icon" id="star-2"></div>
+            <div class="star-icon" id="star-3"></div>
+        </div>
+
+        <div
+            style="font-size: 1.5rem; color: #f1c40f; margin-bottom: 30px; font-weight: bold; display: flex; align-items: center;">
+            获得 <span id="reward-coins" style="margin: 0 10px; font-size: 2rem;">0</span>
+            <div class="coin-icon" style="width: 30px; height: 30px;"></div>
+        </div>
+
+        <button class="btn" onclick="handleLevelCompleteNext()">进入下一关</button>
+    </div>
+
+    <!-- 4. Game Over Screen -->
+    <div id="game-over-screen" class="screen hidden"
+        style="background: rgba(26, 26, 46, 0.85); backdrop-filter: blur(5px);">
+        <h1 class="color-fail">游戏失败</h1>
+        <p id="game-over-msg" style="font-size: 1.8rem; margin-bottom: 40px; color: #fff;">时间到！</p>
+        <div style="display: flex; gap: 20px;">
+            <button class="btn" onclick="restartCurrentLevel()">重新开始当前关卡</button>
+            <button class="btn"
+                style="background: linear-gradient(135deg, #7f8c8d, #636e72); border-color: rgba(255,255,255,0.1);"
+                onclick="showStartScreen()">返回主菜单</button>
+        </div>
+    </div>
+
+    <!-- 5. All Complete Screen -->
+    <div id="all-complete-screen" class="screen hidden"
+        style="background: rgba(26, 26, 46, 0.9); backdrop-filter: blur(5px);">
+        <h1 class="title-art" style="font-size: 4rem; margin-bottom: 20px;">完美通关！</h1>
+        <p style="font-size: 1.5rem; margin-bottom: 40px;">你已完成所有关卡！</p>
+        <button class="btn" onclick="showStartScreen()">返回主菜单</button>
+    </div>
+
+    <script>
+        // 定义颜色（采用更明亮活泼的水彩纯色）
+        const colors = {
+            'R': '#ff4757', // 红
+            'B': '#1e90ff', // 蓝
+            'G': '#2ed573', // 绿
+            'O': '#ffa502', // 橙
+            'P': '#9c88ff', // 紫
+            'DB': '#3742fa', // 深蓝
+            'LB': '#7efff5', // 浅蓝
+            'Y': '#f1c40f'  // 黄
+        };
+
+        const BOTTLE_CAPACITY = 4;
+
+        // 关卡数据
+        const levelsData = [
+            {
+                // 关卡 1: 3种颜色，4个瓶子
+                initialState: [
+                    ['G', 'R', 'B', 'R'],
+                    ['B', 'G', 'R', 'B'],
+                    ['R', 'B', 'G', 'G'],
+                    []
+                ],
+                timeLimit: 300 // 5 分钟
+            },
+            {
+                // 关卡 2: 4种颜色，6个瓶子
+                initialState: [
+                    ['O', 'P', 'G', 'B'],
+                    ['P', 'G', 'O', 'B'],
+                    ['B', 'O', 'P', 'G'],
+                    ['G', 'B', 'O', 'P'],
+                    [],
+                    []
+                ],
+                timeLimit: 300
+            },
+            {
+                // 关卡 3: 5种颜色，7个瓶子
+                initialState: [
+                    ['DB', 'LB', 'G', 'Y'],
+                    ['LB', 'G', 'DB', 'R'],
+                    ['R', 'Y', 'LB', 'G'],
+                    ['Y', 'DB', 'R', 'LB'],
+                    ['G', 'R', 'Y', 'DB'],
+                    [],
+                    []
+                ],
+                timeLimit: 300
+            },
+            {
+                // 关卡 4: 4种颜色，7个瓶子 (2排)
+                initialState: [
+                    ['R', 'B', 'G', 'Y'],
+                    ['G', 'Y', 'R', 'B'],
+                    ['B', 'G', 'Y'],
+                    ['Y', 'R', 'B'],
+                    ['R'],
+                    ['G'],
+                    []
+                ],
+                timeLimit: 360
+            },
+            {
+                // 关卡 5: 5种颜色，8个瓶子 (2排)
+                initialState: [
+                    ['R', 'B', 'G', 'Y'],
+                    ['O', 'R', 'B', 'G'],
+                    ['Y', 'O', 'R', 'B'],
+                    ['G', 'Y', 'O', 'R'],
+                    ['B', 'G'],
+                    ['Y', 'O'],
+                    [],
+                    []
+                ],
+                timeLimit: 420
+            }
+        ];
+
+        let currentLevel = 0; // Runtime internal index
+        let savedLevelIndex = 0; // Persisted index
+        let bottles = [];
+        let selectedBottleIndex = null;
+        let isGameWon = false;
+        let isGameOver = false;
+        let isAnimating = false;
+        let timeLeft = 0;
+        let timerInterval = null;
+
+        let coins = 200;
+        let hintActive = false;
+        let hintSource = null;
+        let hintTarget = null;
+
+        // Load coins from local storage
+        if (localStorage.getItem('colorPourCoins')) {
+            coins = parseInt(localStorage.getItem('colorPourCoins'));
+        }
+
+        // Load level progress from local storage
+        if (localStorage.getItem('currentLevelIndex')) {
+            let parsedLevel = parseInt(localStorage.getItem('currentLevelIndex'));
+            if (!isNaN(parsedLevel) && parsedLevel >= 0 && parsedLevel <= levelsData.length) {
+                savedLevelIndex = parsedLevel;
+            }
+        }
+
+        // Load audio settings
+        let isBgmEnabled = true;
+        let isSfxEnabled = true;
+
+        if (localStorage.getItem('colorPourBgm') !== null) {
+            isBgmEnabled = localStorage.getItem('colorPourBgm') === 'true';
+        }
+        if (localStorage.getItem('colorPourSfx') !== null) {
+            isSfxEnabled = localStorage.getItem('colorPourSfx') === 'true';
+        }
+
+        function updateAudioUI() {
+            const btnBgm = document.getElementById('btn-bgm');
+            const btnSfx = document.getElementById('btn-sfx');
+
+            if (isBgmEnabled) {
+                btnBgm.classList.remove('muted');
+                btnBgm.innerText = '🎵';
+                // Try to play if allowed, but wrap in try-catch in case of browser autoplay blocks
+                const bgm = document.getElementById('bgm-audio');
+                if (bgm.paused) {
+                    bgm.play().catch(e => console.log('Waiting for user interaction to play BGM.'));
+                }
+            } else {
+                btnBgm.classList.add('muted');
+                btnBgm.innerText = '🔇';
+                document.getElementById('bgm-audio').pause();
+            }
+
+            if (isSfxEnabled) {
+                btnSfx.classList.remove('muted');
+                btnSfx.innerText = '🔊';
+            } else {
+                btnSfx.classList.add('muted');
+                btnSfx.innerText = '🔈';
+            }
+        }
+
+        function toggleBgm() {
+            isBgmEnabled = !isBgmEnabled;
+            localStorage.setItem('colorPourBgm', isBgmEnabled);
+            updateAudioUI();
+        }
+
+        function toggleSfx() {
+            isSfxEnabled = !isSfxEnabled;
+            localStorage.setItem('colorPourSfx', isSfxEnabled);
+            updateAudioUI();
+        }
+
+        function playClickSfx() {
+            if (isSfxEnabled) {
+                const sfx = document.getElementById('sfx-click');
+                sfx.currentTime = 0;
+                sfx.play().catch(e => console.log('SFX play prevented', e));
+            }
+        }
+
+        // Must interaction-trigger BGM to bypass auto-play restrictions
+        document.body.addEventListener('click', () => {
+            if (isBgmEnabled && document.getElementById('bgm-audio').paused) {
+                document.getElementById('bgm-audio').play().catch(e => console.log(e));
+            }
+        }, { once: true });
+
+        function saveLevelProgress() {
+            localStorage.setItem('currentLevelIndex', savedLevelIndex);
+        }
+
+        function saveCoins() {
+            localStorage.setItem('colorPourCoins', coins);
+            document.getElementById('coin-count').innerText = coins;
+            updateStoreButtons();
+        }
+
+        function updateStoreButtons() {
+            const hintBtn = document.getElementById('btn-hint');
+            if (coins < 100) hintBtn.classList.add('disabled');
+            else hintBtn.classList.remove('disabled');
+
+            const extraBtn = document.getElementById('btn-extra-bottle');
+            if (extraBtn) {
+                if (coins < 200) extraBtn.classList.add('disabled');
+                else extraBtn.classList.remove('disabled');
+            }
+        }
+
+        function buyExtraBottle() {
+            if (isGameWon || isGameOver || isAnimating || coins < 200) return;
+            coins -= 200;
+            saveCoins();
+            bottles.push([]);
+
+            // Re-render the container layout to account for new bottle counts and rows
+            const oldSelected = selectedBottleIndex;
+            selectedBottleIndex = null;
+            clearHint();
+            buildGameDOM();
+            if (oldSelected !== null) {
+                selectedBottleIndex = oldSelected;
+            }
+            render();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showStartScreen() {
+            clearInterval(timerInterval);
+            updateMainStartButton();
+            // Ensure runtime matches saved if we just backed out
+            currentLevel = savedLevelIndex < levelsData.length ? savedLevelIndex : 0;
+            showScreen('start-screen');
+        }
+
+        function updateMainStartButton() {
+            const btn = document.getElementById('main-start-btn');
+            if (savedLevelIndex === 0) {
+                btn.innerText = "开始游戏";
+                btn.onclick = () => startGame(0);
+            } else if (savedLevelIndex >= levelsData.length) {
+                btn.innerText = "重新开始游戏";
+                btn.onclick = () => {
+                    savedLevelIndex = 0;
+                    saveLevelProgress();
+                    startGame(0);
+                };
+            } else {
+                btn.innerText = `继续关卡 ${savedLevelIndex + 1}`;
+                btn.onclick = () => startGame(savedLevelIndex);
+            }
+        }
+
+        function startGame(levelIndex) {
+            currentLevel = levelIndex !== undefined ? levelIndex : savedLevelIndex;
+            if (currentLevel >= levelsData.length) currentLevel = 0;
+            startCurrentLevel();
+        }
+
+        // Called initially or when forced
+        function nextLevel() {
+            startCurrentLevel();
+        }
+
+        // This explicitly handles the transition logic ON level completion
+        function handleLevelCompleteNext() {
+            if (currentLevel + 1 < levelsData.length) {
+                savedLevelIndex = currentLevel + 1;
+                saveLevelProgress();
+                currentLevel++;
+                startCurrentLevel();
+            } else {
+                // ALL completed
+                savedLevelIndex = levelsData.length; // max out
+                saveLevelProgress();
+                showScreen('all-complete-screen');
+            }
+        }
+
+        function restartCurrentLevel() {
+            startCurrentLevel();
+        }
+
+        function startCurrentLevel() {
+            if (currentLevel >= levelsData.length) {
+                showScreen('all-complete-screen');
+                return;
+            }
+
+            const levelData = levelsData[currentLevel];
+            // 深拷贝初始状态
+            bottles = levelData.initialState.map(bottle => [...bottle]);
+            selectedBottleIndex = null;
+            isGameWon = false;
+            isGameOver = false;
+            isAnimating = false;
+            clearHint();
+
+            document.getElementById('level-display').innerText = `关卡 ${currentLevel + 1}/${levelsData.length}`;
+            saveCoins(); // Update displays
+
+            clearInterval(timerInterval);
+            timeLeft = levelData.timeLimit;
+            updateTimerDisplay();
+            startTimer();
+
+            showScreen('game-screen');
+            buildGameDOM();
+            render();
+        }
+
+        function buildGameDOM() {
+            const gameArea = document.getElementById('game-area');
+            gameArea.innerHTML = ''; // Wipe clean
+
+            let topCount = bottles.length;
+            let bottomCount = 0;
+            if (bottles.length > 5) {
+                topCount = Math.floor(bottles.length / 2);
+                bottomCount = Math.ceil(bottles.length / 2);
+            }
+
+            let topRow = document.createElement('div');
+            topRow.className = 'bottle-row';
+            let bottomRow = document.createElement('div');
+            bottomRow.className = 'bottle-row';
+
+            bottles.forEach((_, i) => {
+                let container = document.createElement('div');
+                container.className = 'bottle-container';
+
+                let bottleDiv = document.createElement('div');
+                bottleDiv.className = 'bottle';
+                bottleDiv.id = `bottle-${i}`;
+                bottleDiv.onclick = () => handleBottleClick(i);
+
+                // Construct fixed 4 units per bottle (visually from bottom up)
+                for (let j = 0; j < BOTTLE_CAPACITY; j++) {
+                    let unit = document.createElement('div');
+                    unit.className = 'liquid-unit';
+                    bottleDiv.appendChild(unit);
+                }
+
+                container.appendChild(bottleDiv);
+
+                if (i < topCount) topRow.appendChild(container);
+                else bottomRow.appendChild(container);
+            });
+
+            gameArea.appendChild(topRow);
+            if (bottomCount > 0) gameArea.appendChild(bottomRow);
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    gameOver('timeout');
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = `${m}m${s}s`;
+
+            // Turn text red when less than 30 seconds
+            if (timeLeft <= 30) {
+                timerEl.style.color = '#e74c3c';
+                timerEl.style.borderColor = 'rgba(231, 76, 60, 0.4)';
+            } else {
+                timerEl.style.color = '#f1c40f';
+                timerEl.style.borderColor = 'rgba(241, 196, 15, 0.3)';
+            }
+        }
+
+        function gameOver(reason) {
+            isGameOver = true;
+            clearInterval(timerInterval);
+
+            const gameOverMsg = document.getElementById('game-over-msg');
+            if (reason === 'timeout') {
+                gameOverMsg.innerText = '时间到！';
+            } else if (reason === 'deadlock') {
+                gameOverMsg.innerText = '游戏结束 - 无法再进行任何移动';
+            }
+
+            showScreen('game-over-screen');
+        }
+
+        function render() {
+            bottles.forEach((bottle, i) => {
+                let bottleDiv = document.getElementById(`bottle-${i}`);
+                if (!bottleDiv) return;
+
+                bottleDiv.className = 'bottle'; // reset classes
+
+                if (selectedBottleIndex === i) {
+                    bottleDiv.classList.add('selected');
+                }
+
+                if (hintActive) {
+                    if (hintSource === i) bottleDiv.classList.add('hint-source');
+                    if (hintTarget === i) bottleDiv.classList.add('hint-target');
+                }
+
+                let units = bottleDiv.querySelectorAll('.liquid-unit');
+
+                for (let j = 0; j < BOTTLE_CAPACITY; j++) {
+                    const unitColor = bottle[j]; // might be undefined
+                    if (unitColor) {
+                        units[j].style.backgroundColor = colors[unitColor];
+                        units[j].style.height = '25%';
+
+                        // Show clear border/meniscus line at the top of a same-color segment
+                        const isTop = (j === bottle.length - 1) || (bottle[j + 1] !== unitColor);
+                        if (isTop) {
+                            units[j].classList.add('segment-top');
+                        } else {
+                            units[j].classList.remove('segment-top');
+                        }
+                    } else {
+                        // Keep color temporarily for smooth shrink transition down to 0%
+                        units[j].style.height = '0%';
+                        units[j].classList.remove('segment-top');
+                    }
+                }
+            });
+        }
+
+        function triggerInvalidAnimation(index) {
+            const bottleDiv = document.getElementById(`bottle-${index}`);
+            bottleDiv.classList.add('invalid');
+            setTimeout(() => {
+                bottleDiv.classList.remove('invalid');
+            }, 400); // Wait for animation to finish
+        }
+
+        function handleBottleClick(index) {
+            if (isGameWon || isGameOver || isAnimating) return;
+            playClickSfx();
+
+            if (selectedBottleIndex === null) {
+                if (bottles[index].length > 0) {
+                    selectedBottleIndex = index;
+                    render();
+                }
+            } else {
+                if (selectedBottleIndex === index) {
+                    // Deselect
+                    selectedBottleIndex = null;
+                    clearHint();
+                    render();
+                } else {
+                    // Attempt pour
+                    const sourceIndex = selectedBottleIndex;
+                    const source = bottles[sourceIndex];
+                    const target = bottles[index];
+
+                    if (canPour(source, target)) {
+                        const unitsToPour = calculatePourUnits(source, target);
+                        const colorToPour = source[source.length - 1];
+
+                        selectedBottleIndex = null;
+                        clearHint(); // clear hint on valid move attempts
+                        render(); // Deselect instantly visually
+
+                        performPourStream(sourceIndex, index, unitsToPour, colorToPour);
+                    } else {
+                        // Invalid move
+                        triggerInvalidAnimation(index);
+                        selectedBottleIndex = null;
+                        clearHint();
+                        render();
+                        checkDeadlock();
+                    }
+                }
+            }
+        }
+
+        function canPour(source, target) {
+            if (source.length === 0) return false;
+            if (target.length === BOTTLE_CAPACITY) return false;
+            if (target.length === 0) return true;
+
+            const sourceTopColor = source[source.length - 1];
+            const targetTopColor = target[target.length - 1];
+            return sourceTopColor === targetTopColor;
+        }
+
+        function calculatePourUnits(source, target) {
+            const colorToPour = source[source.length - 1];
+            let availableUnits = 0;
+            for (let i = source.length - 1; i >= 0; i--) {
+                if (source[i] === colorToPour) availableUnits++;
+                else break;
+            }
+            const targetSpace = BOTTLE_CAPACITY - target.length;
+            return Math.min(availableUnits, targetSpace);
+        }
+
+        // Frame-based flying drop animation
+        function createDropArc(sourceIndex, targetIndex, colorCode, onComplete) {
+            const sourceBottle = document.getElementById(`bottle-${sourceIndex}`);
+            const targetBottle = document.getElementById(`bottle-${targetIndex}`);
+
+            const sRect = sourceBottle.getBoundingClientRect();
+            const tRect = targetBottle.getBoundingClientRect();
+
+            const drop = document.createElement('div');
+            drop.className = 'liquid-drop';
+            drop.style.backgroundColor = colors[colorCode];
+            drop.style.boxShadow = `0 0 10px ${colors[colorCode]}, 0 0 5px white`;
+            document.body.appendChild(drop);
+
+            // X positions perfectly centered to the bottle
+            const startX = sRect.left + sRect.width / 2 - 9;
+            // Y positions at the bottle mouth
+            const startY = sRect.top - 20;
+
+            const endX = tRect.left + tRect.width / 2 - 9;
+            const endY = tRect.top - 20;
+
+            drop.style.left = `${startX}px`;
+            drop.style.top = `${startY}px`;
+            drop.getBoundingClientRect(); // force reflow
+
+            // Quadratic bezier arc control point pushes arc upward
+            const controlX = (startX + endX) / 2;
+            const controlY = Math.min(startY, endY) - 150;
+
+            const duration = 250; // Milliseconds flight time
+            let startTime = null;
+
+            function animate(time) {
+                if (!startTime) startTime = time;
+                const progress = Math.min((time - startTime) / duration, 1);
+
+                // Bezier curve interpolation
+                const invProgress = 1 - progress;
+                const x = invProgress * invProgress * startX + 2 * invProgress * progress * controlX + progress * progress * endX;
+                const y = invProgress * invProgress * startY + 2 * invProgress * progress * controlY + progress * progress * endY;
+
+                drop.style.left = `${x}px`;
+                drop.style.top = `${y}px`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    drop.remove();
+                    if (onComplete) onComplete();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Stream animation logic sequence
+        function performPourStream(sourceIndex, targetIndex, unitsToPour, color) {
+            isAnimating = true;
+            let completed = 0;
+
+            function pourStep(step) {
+                if (step >= unitsToPour) return;
+
+                // 1. Instantly pop from source array, triggering height CSS shrink
+                bottles[sourceIndex].pop();
+                render();
+
+                // 2. Fly the drop arc
+                createDropArc(sourceIndex, targetIndex, color, () => {
+                    // 3. Pushing to target matches the drop's visual arrival
+                    bottles[targetIndex].push(color);
+                    render(); // Target height CSS expand occurs
+
+                    completed++;
+                    if (completed === unitsToPour) {
+                        // After last drop hits target, let height transition settle
+                        setTimeout(() => {
+                            isAnimating = false;
+                            checkWin();
+                            if (!isGameWon) checkDeadlock();
+                        }, 250);
+                    }
+                });
+
+                // Tightly stagger the next drop in the stream
+                setTimeout(() => {
+                    pourStep(step + 1);
+                }, 180);
+            }
+
+            pourStep(0);
+        }
+
+        function checkDeadlock() {
+            if (isGameWon || isGameOver) return;
+
+            const hasEmptyBottle = bottles.some(bottle => bottle.length === 0);
+            if (hasEmptyBottle) return;
+
+            for (let i = 0; i < bottles.length; i++) {
+                const source = bottles[i];
+                if (source.length === 0) continue;
+
+                for (let j = 0; j < bottles.length; j++) {
+                    if (i === j) continue;
+                    const target = bottles[j];
+                    if (canPour(source, target)) {
+                        return; // Found valid move
+                    }
+                }
+            }
+
+            // No valid moves left
+            gameOver('deadlock');
+        }
+
+        function checkWin() {
+            const won = bottles.every(bottle => {
+                if (bottle.length === 0) return true;
+                if (bottle.length !== BOTTLE_CAPACITY) return false;
+
+                const firstColor = bottle[0];
+                return bottle.every(color => color === firstColor);
+            });
+
+            if (won) {
+                isGameWon = true;
+                clearInterval(timerInterval);
+
+                // Calculate rewards
+                let stars = 1;
+                let rewardCoins = 50;
+
+                if (timeLeft > 180) { // < 120s
+                    stars = 3;
+                    rewardCoins = 150;
+                } else if (timeLeft > 60) { // < 240s
+                    stars = 2;
+                    rewardCoins = 100;
+                }
+
+                coins += rewardCoins;
+                saveCoins();
+
+                // Allow a moment to admire the completed set
+                setTimeout(() => {
+                    if (currentLevel < levelsData.length - 1) {
+                        // Not the very last level overall
+                        // Setup Star UI
+                        document.getElementById('star-1').className = stars >= 1 ? 'star-icon active' : 'star-icon';
+                        document.getElementById('star-2').className = stars >= 2 ? 'star-icon active' : 'star-icon';
+                        document.getElementById('star-3').className = stars >= 3 ? 'star-icon active' : 'star-icon';
+                        document.getElementById('reward-coins').innerText = rewardCoins;
+
+                        showScreen('level-complete-screen');
+                    } else {
+                        // Trigger final completion directly
+                        handleLevelCompleteNext();
+                    }
+                }, 600);
+            }
+        }
+
+        // --- Hint System ---
+        function clearHint() {
+            hintActive = false;
+            hintSource = null;
+            hintTarget = null;
+            render(); // Re-render to remove hint highlights
+        }
+
+        function useHint() {
+            if (isGameWon || isGameOver || isAnimating || coins < 100) return;
+
+            // Find a valid move
+            let validMoveFound = false;
+
+            for (let i = 0; i < bottles.length; i++) {
+                const source = bottles[i];
+                if (source.length === 0) continue;
+
+                for (let j = 0; j < bottles.length; j++) {
+                    if (i === j) continue;
+                    const target = bottles[j];
+                    if (canPour(source, target)) {
+                        hintSource = i;
+                        hintTarget = j;
+                        validMoveFound = true;
+                        break;
+                    }
+                }
+                if (validMoveFound) break;
+            }
+
+            if (validMoveFound) {
+                coins -= 100;
+                saveCoins();
+                hintActive = true;
+                render();
+            } else {
+                // Should theoretically be caught by deadlock check prior, but just in case
+                alert("没有可用的提示步骤了！");
+            }
+        }
+
+        // Init App default view
+        updateAudioUI();
+        showStartScreen();
+
+    </script>
+</body>
+
+</html>
